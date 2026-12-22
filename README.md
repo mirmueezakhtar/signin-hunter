@@ -4,6 +4,8 @@
 
 Finds identity attacks in the sign-in logs of Microsoft Entra ID, Okta or a simple CSV file, and says which user needs help first.
 
+![The dashboard of signin-hunter](docs/demo.gif)
+
 **Why?** Attackers often do not break in any more, they sign in. The Microsoft Digital Defense Report 2026 lists phishing kits that steal sessions, abuse of OAuth apps and password spray as standard methods of criminals and states ([summary](https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/microsoft/msc/documents/presentations/CSR/2026-Microsoft-DDR-Exec-Summary.pdf)). These attacks leave no malware, but they do leave traces in the sign-in log.
 
 ```
@@ -18,10 +20,20 @@ Users, the most urgent first
   user15@company.example  100/100
     HIGH     2026-12-14 23:03  4 MFA requests were refused or ignored in 15 minutes, so somebody has the password  [T1621]
     CRITICAL 2026-12-14 23:12  accepted an MFA request after 7 refused ones  [T1621]
-    HIGH     2026-12-14 23:12  Lahore and Sao Paulo, 14,196 km apart, within 7.5 h  [T1078.004]
+    HIGH     2026-12-14 23:12  Lahore and Sao Paulo, 14,196 km apart, within 8.0 h  [T1078.004]
     MEDIUM   2026-12-14 23:12  first sign-in from BR, and with Firefox 145.0 Linux  [T1078.004]
     -> End all sessions now, reset the password and check new MFA methods and mail rules
 ```
+
+## Features
+
+- Reads exports of Microsoft Entra ID and Okta, and simple CSV files
+- Finds password spray, brute force, MFA fatigue, device code phishing, stolen sessions, impossible travel and old protocols
+- Gives each user a risk from 0 to 100, so you know where to start
+- Tells the story of each account in order of time, with the next step
+- Knows that an office with many typing mistakes is no attack
+
+**Who is it for?** Admins of small companies, SOC teams and students who learn threat hunting.
 
 ## Install
 
@@ -37,20 +49,38 @@ Every [release](https://github.com/mirmueezakhtar/signin-hunter/releases) also h
 signin-hunter ui
 ```
 
-![The dashboard of signin-hunter](docs/demo.gif)
-
-<details>
-<summary>Dark colors and phone</summary>
-
-![Dark colors](docs/dark.png)
-
-<img src="docs/phone.png" width="300" alt="On a phone">
-
-</details>
-
 Choose the log, name your company networks and set the sensitivity. **One user** shows all sign-ins of one person, to check a finding.
 
 The page runs on your computer, and only your computer can open it.
+
+## Screenshots
+
+### Hunt
+
+At the top the result and a timeline of all attacked users. Below, choose a user on the left and read what happened on the right.
+
+![Hunt](docs/screen-hunt.png)
+
+### One user
+
+All sign-ins of one person with place, device and result, to check a finding.
+
+![One user](docs/screen-user.png)
+
+### Dark colors and phone
+
+<img src="docs/dark.png" width="640" alt="Dark colors"> <img src="docs/phone.png" width="190" alt="On a phone">
+
+## How it works
+
+```mermaid
+flowchart LR
+  A[Entra ID, Okta or CSV] --> B[Same form for all]
+  B --> C[Nine detections]
+  C --> D[Group by user]
+  D --> E[Risk 0 to 100]
+  E --> F[List with the most urgent first]
+```
 
 ## What it finds
 
