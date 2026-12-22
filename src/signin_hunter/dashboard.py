@@ -13,16 +13,16 @@ from .sample import make
 from .webapp import UserError, uploads
 
 APP = {
-    "name": "signin-hunter", "accent": ["#7a3412", "#f0a77f"],
+    "name": "signin-hunter", "colors": ["#4b49b6", "#b3b2ff", "#2b2972"], "icon": "key",
     "about": "Finds stolen accounts in the sign-in logs of Microsoft Entra ID and Okta, and says which user needs help first.",
     "foot": "The log stays on this computer and is not saved.",
     "tabs": [
-        {"id": "hunt", "label": "Hunt", "text": "Choose an export of your sign-in log.", "button": "Find attacks", "example": True,
+        {"id": "hunt", "icon": "target", "title": "Hunt for attacks", "looks": [["user", "Password spray and brute force"], ["warn", "MFA fatigue"], ["terminal", "Device code phishing"], ["key", "Stolen sessions"], ["globe", "Impossible travel"], ["clock", "New country and device"]], "label": "Hunt", "text": "Choose an export of your sign-in log.", "button": "Find attacks", "example": True,
          "fields": [{"name": "files", "type": "files", "many": True, "label": "Sign-in logs", "hint": "JSON or CSV from Entra ID, Okta or another system"},
                     {"name": "vpn", "type": "text", "label": "Company networks", "hint": "VPN and office, separated by commas", "placeholder": "198.51.100.0/24"},
                     {"name": "how", "type": "select", "label": "Sensitivity", "options": [["normal", "Normal"], ["more", "High, more false alarms"], ["less", "Low, only clear cases"]]}],
          "empty": ["Which accounts are in the wrong hands?", "Look for password spray, MFA fatigue, device code phishing, stolen sessions and impossible travel. The example is an invented company with 40 users and 8 attacks."]},
-        {"id": "user", "label": "One user", "text": "Show every sign-in of one person, to check a finding.", "button": "Show sign-ins",
+        {"id": "user", "icon": "user", "title": "One user", "label": "One user", "text": "Show every sign-in of one person, to check a finding.", "button": "Show sign-ins",
          "fields": [{"name": "files", "type": "files", "many": True, "label": "Sign-in logs"}, {"name": "user", "type": "text", "label": "User", "hint": "A part of the name is enough", "placeholder": "ali@"}],
          "empty": ["The story of one account", "Newest first, with place, device and result."]},
     ],
@@ -48,6 +48,19 @@ def _item(f: Finding) -> dict:
     return {"level": f.level, "word": f.level.capitalize(), "title": f.text[:1].upper() + f.text[1:], "text": f.advice + ".", "tags": [_clock(f.time), f.attack, f.ip]}
 
 
+def _timeline(users: list, start: float, end: float) -> dict | None:
+    if not users:
+        return None
+    step = max(1, round((end - start) / 86400 / 7))
+    day = datetime.fromtimestamp(start, timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0).timestamp()
+    ticks = [[t, datetime.fromtimestamp(t, timezone.utc).strftime("%d %b")] for i in range(0, 400) if (t := day + i * step * 86400) <= end and t >= start]
+    order = sorted(users[:12], key=lambda u: u[2][0].time)
+    same = len({u.partition("@")[2] for u, _, _ in users}) == 1        # the company name in every line says nothing
+    return {"type": "timeline", "title": "What happened when", "text": "One line per user, in order of the first attack. Point at a dot to read it." + (f" The 12 most urgent of {len(users)}." if len(users) > 12 else ""), "start": start, "end": end, "ticks": ticks,
+            "rows": [{"label": u.partition("@")[0] if same else u, "points": [{"t": f.time, "level": f.level, "tip": f"{_clock(f.time)}: {f.text}"} for f in sorted(fs, key=lambda f: LEVELS[f.level])]} for u, _, fs in order],
+            "key": [["critical", "critical"], ["high", "high"], ["medium", "medium"]]}
+
+
 def report(events: list[SignIn], settings: Settings) -> dict:
     found = hunt(events, settings)
     users = by_user(found)
@@ -60,8 +73,8 @@ def report(events: list[SignIn], settings: Settings) -> dict:
     groups = [{"title": "Attacks on many users", "items": [_item(f) for f in general]}] if general else []
     groups += [{"title": u, "note": f"risk {p} of 100", "items": [_item(f) for f in fs]} for u, p, fs in users]
     return {"verdict": {"level": "bad" if worst == 4 else "warn" if worst >= 2 else "good", "title": title, "text": text},
-            "stats": [[f"{len(events):,}", "sign-ins"], [len({e.user for e in events}), "users"], [f"{days:.0f}", "days"], [len(found), "findings"]], "groups": groups,
-            "downloads": [{"label": "as JSON", "name": "signin-findings.json", "text": json.dumps([{**f.__dict__, "time": _clock(f.time)} for f in found], indent=2, ensure_ascii=False)}] if found else []}
+            "stats": [[f"{len(events):,}", "sign-ins"], [len({e.user for e in events}), "users"], [f"{days:.0f}", "days"], [len(found), "findings"]], "visual": _timeline(users, events[0].time, events[-1].time) if events else None, "groups": groups,
+            "downloads": [{"label": "Save as JSON", "name": "signin-findings.json", "text": json.dumps([{**f.__dict__, "time": _clock(f.time)} for f in found], indent=2, ensure_ascii=False)}] if found else []}
 
 
 def find(q: dict) -> dict:
