@@ -1,8 +1,8 @@
 name: release
 
 on:
-  push:
-    tags: ["v*"]
+  release:
+    types: [published]
 
 permissions:
   contents: write
@@ -22,6 +22,6 @@ jobs:
           printf 'import sys\n\nfrom signin_hunter.cli import main\n\nsys.exit(main())\n' > app/__main__.py
           python -m zipapp app -c -p "/usr/bin/env python3" -o signin-hunter.pyz
           python signin-hunter.pyz --version
-      - run: gh release create "$GITHUB_REF_NAME" signin-hunter.pyz --title "$GITHUB_REF_NAME" --notes-file CHANGELOG.md
+      - run: gh release upload "$GITHUB_REF_NAME" signin-hunter.pyz --clobber
         env:
           GH_TOKEN: ${{ github.token }}

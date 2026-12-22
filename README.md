@@ -29,7 +29,7 @@ Users, the most urgent first
 pip install git+https://github.com/mirmueezakhtar/signin-hunter
 ```
 
-Or download [signin-hunter.pyz](https://github.com/mirmueezakhtar/signin-hunter/releases/latest) and start it with `python signin-hunter.pyz`. This one file is the whole program. It needs Python 3.10 or newer and no other libraries.
+Every [release](https://github.com/mirmueezakhtar/signin-hunter/releases) also has the whole program as one file. Start it with `python signin-hunter.pyz`. It needs Python 3.10 or newer and no other libraries.
 
 ## Dashboard
 
