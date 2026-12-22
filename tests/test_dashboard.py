@@ -51,7 +51,7 @@ def test_uploads_stay_in_their_folder():
 
 def test_example(web):
     r = web("hunt", {"example": True})
-    assert r["verdict"]["level"] == "bad" and r["groups"][0]["title"] == "Attacks on many users"
+    assert r["verdict"]["level"] == "bad" and r["groups"][0]["title"] == "Attacks on many users" and r["view"] == "people"
 
 
 def test_a_file_and_one_user(web):
