@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.3.0 (2026-12-23)
+
+- List of users with their risk, and the story of each account next to it
+
 ## 1.2.0 (2026-12-23)
 
 - New design of the dashboard: a timeline of the attacks on each user

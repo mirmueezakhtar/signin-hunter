@@ -37,7 +37,16 @@ Every [release](https://github.com/mirmueezakhtar/signin-hunter/releases) also h
 signin-hunter ui
 ```
 
-![The dashboard of signin-hunter](docs/dashboard.png)
+![The dashboard of signin-hunter](docs/demo.gif)
+
+<details>
+<summary>Dark colors and phone</summary>
+
+![Dark colors](docs/dark.png)
+
+<img src="docs/phone.png" width="300" alt="On a phone">
+
+</details>
 
 Choose the log, name your company networks and set the sensitivity. **One user** shows all sign-ins of one person, to check a finding.
 
