@@ -12,6 +12,7 @@ from . import __version__
 from .detect import LEVELS, Finding, Settings, by_user, hunt
 from .events import LogError, SignIn, read
 from .sample import make
+from .term import paint
 
 STYLE = """body{font:15px/1.5 system-ui,sans-serif;max-width:960px;margin:28px auto;padding:0 16px;color:#1d2430}h1{font-size:1.4rem}h2{font-size:1.05rem;margin:26px 0 6px}
 table{border-collapse:collapse;width:100%}td{padding:7px 10px 7px 0;border-top:1px solid #dfe3e8;vertical-align:top}small{color:#5c6672}.critical{color:#a1141c;font-weight:700}.high{color:#b4460b;font-weight:600}.medium{color:#7a6200}.low{color:#5c6672}"""
@@ -52,8 +53,21 @@ def html_report(events: list[SignIn], found: list[Finding]) -> str:
             f"<h1>Sign-in report</h1><p>{len(events):,} sign-ins of {len({x.user for x in events}):,} users, {len(found)} findings. Times are UTC.</p>{''.join(parts) or '<p>Nothing found.</p>'}</html>")
 
 
+def _ui(argv: list[str]) -> int:
+    from .dashboard import APP, ACTIONS
+    from .webapp import serve
+    p = argparse.ArgumentParser(prog="signin-hunter ui", description="Opens the dashboard in the browser.")
+    p.add_argument("--port", type=int, default=0, help="default: a free one")
+    p.add_argument("--no-browser", action="store_true", help="only print the address")
+    a = p.parse_args(argv)
+    return serve(APP, ACTIONS, a.port, not a.no_browser)
+
+
 def main(argv: list[str] | None = None) -> int:
-    p = argparse.ArgumentParser(prog="signin-hunter", description="Finds identity attacks in sign-in logs of Entra ID, Okta or a CSV file.")
+    argv = list(sys.argv[1:] if argv is None else argv)
+    if argv[:1] == ["ui"]:
+        return _ui(argv[1:])
+    p = argparse.ArgumentParser(prog="signin-hunter", description="Finds identity attacks in sign-in logs of Entra ID, Okta or a CSV file.", epilog="'signin-hunter ui' opens the dashboard in the browser.")
     p.add_argument("--version", action="version", version=__version__)
     p.add_argument("files", nargs="*", help="JSON, JSON lines or CSV")
     p.add_argument("--json", action="store_true")
@@ -89,5 +103,5 @@ def main(argv: list[str] | None = None) -> int:
     if a.json:
         print(json.dumps([{**f.__dict__, "time": clock(f.time) + "Z"} for f in found], indent=2, ensure_ascii=False))
     elif not a.html:
-        print(text_report(events, found))
+        print(paint(text_report(events, found)))
     return 1 if any(LEVELS[f.level] >= 3 for f in found) else 0
