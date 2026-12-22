@@ -29,7 +29,19 @@ Users, the most urgent first
 pip install git+https://github.com/mirmueezakhtar/signin-hunter
 ```
 
-No other libraries are needed, and no log leaves your computer.
+Or download [signin-hunter.pyz](https://github.com/mirmueezakhtar/signin-hunter/releases/latest) and start it with `python signin-hunter.pyz`. This one file is the whole program. It needs Python 3.10 or newer and no other libraries.
+
+## Dashboard
+
+```bash
+signin-hunter ui
+```
+
+![The dashboard of signin-hunter](docs/dashboard.png)
+
+Choose the log, name your company networks and set the sensitivity. **One user** shows all sign-ins of one person, to check a finding.
+
+The page runs on your computer, and only your computer can open it.
 
 ## What it finds
 
