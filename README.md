@@ -1,0 +1,86 @@
+# signin-hunter
+
+![tests](https://github.com/mirmueezakhtar/signin-hunter/actions/workflows/tests.yml/badge.svg)
+
+Finds identity attacks in the sign-in logs of Microsoft Entra ID, Okta or a simple CSV file, and says which user needs help first.
+
+**Why?** Attackers often do not break in any more, they sign in. The Microsoft Digital Defense Report 2026 lists phishing kits that steal sessions, abuse of OAuth apps and password spray as standard methods of criminals and states ([summary](https://cdn-dynmedia-1.microsoft.com/is/content/microsoftcorp/microsoft/msc/documents/presentations/CSR/2026-Microsoft-DDR-Exec-Summary.pdf)). These attacks leave no malware, but they do leave traces in the sign-in log.
+
+```
+$ signin-hunter --sample log.jsonl
+$ signin-hunter log.jsonl
+Attacks on many users
+  MEDIUM   2026-12-12 01:10  25 users were tried from 192.0.2.0/24  [T1110.003]
+           Block the network, look for a success from it, and require MFA for these users
+
+Users, the most urgent first
+
+  user15@company.example  100/100
+    HIGH     2026-12-14 23:03  4 MFA requests were refused or ignored in 15 minutes, so somebody has the password  [T1621]
+    CRITICAL 2026-12-14 23:12  accepted an MFA request after 7 refused ones  [T1621]
+    HIGH     2026-12-14 23:12  Lahore and Sao Paulo, 14,196 km apart, within 7.5 h  [T1078.004]
+    MEDIUM   2026-12-14 23:12  first sign-in from BR, and with Firefox 145.0 Linux  [T1078.004]
+    -> End all sessions now, reset the password and check new MFA methods and mail rules
+```
+
+## Install
+
+```bash
+pip install git+https://github.com/mirmueezakhtar/signin-hunter
+```
+
+No other libraries are needed, and no log leaves your computer.
+
+## What it finds
+
+| Attack | How it shows | ATT&CK |
+|---|---|---|
+| Password spray | one network tries a few passwords with 8 or more users it has never signed in | T1110.003 |
+| Spray that worked | a success from this network, or a request for MFA, which means that the password was right | T1110.003 |
+| Brute force | 10 or more wrong passwords and then a success | T1110.001 |
+| MFA fatigue | 4 refused requests in 15 minutes, worse if one is accepted at last | T1621 |
+| Device code phishing | first sign-in of a user with a device code | T1528 |
+| Stolen session | the same session goes on in another browser or country | T1539 |
+| Impossible travel | faster than 1,000 km/h | T1078.004 |
+| Old protocols | IMAP, POP, SMTP, which know no MFA | T1078.004 |
+| New country and new device together | after a week of learning | T1078.004 |
+
+## Use
+
+```bash
+signin-hunter signins.json                                  # from the Graph API or an export
+signin-hunter okta.jsonl --html report.html
+signin-hunter log.csv --vpn 198.51.100.0/24 --min high
+signin-hunter log.json --set push_count=3 --set spray_users=15
+```
+
+A CSV needs the columns `time` and `user`, and can have `ip`, `result`, `reason` (password, mfa, locked), `country`, `city`, `lat`, `lon`, `app`, `protocol`, `agent`, `session` and `device`. Exit code 1 means that there is a high or critical finding.
+
+## How it avoids false alarms
+
+- **Offices:** 40 people behind one address mistype their passwords every morning. That looks like a password spray. So a user only counts if this network was never used by them with success, and if they do not sign in right after the mistake.
+- **VPNs:** company networks can be named with `--vpn`. Impossible travel with the same browser is only *medium*.
+- **Updates:** a new browser version is no new device.
+- **Changing addresses:** attackers use many addresses of one provider, so the /24 network counts (/64 for IPv6).
+
+## Is it any good?
+
+The tests make 20 different logs with 40 users and 3 weeks, normal days with typing mistakes, phones and a business trip, plus 8 kinds of attacks. All attacks are found, and there is no finding for a normal user. But these logs are invented, and real ones are messier. Run it on a month of your own logs first and change the limits.
+
+## Limitations
+
+- It reads files. It is no replacement for a SIEM that watches all the time.
+- A phishing kit that uses an address in the same country and the same browser as the victim is hard to see in a sign-in log.
+- Some fields, like the session, are only in newer or paid versions of the logs. Without them these detections stay silent.
+- Coordinates come from the log and can be wrong, most of all for mobile networks.
+
+## Tests
+
+```bash
+pip install -e ".[dev]"
+pytest
+```
+
+## License
+
+MIT
